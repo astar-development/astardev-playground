@@ -6,7 +6,8 @@
 [hidden] { display: none !important; }
 body { margin: 0; padding: 24px; background: var(--bg); color: var(--fg); font: 15px system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
-h1 { margin: 0; color: var(--accent); }
+h1 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--accent); }
+.logo { width: 40px; height: 40px; }
 #search-form { flex: 1; max-width: 480px; }
 .right { text-align: right; }
 #clock { font-size: 2rem; }
@@ -29,6 +30,7 @@ input, textarea { width: 100%; background: transparent; color: var(--fg); border
 textarea { min-height: 140px; resize: vertical; }
 #set-repos, #set-health, #set-links { min-height: 80px; }
 #todo-form { margin-bottom: 8px; }
+#todo-status { display: block; margin-top: 6px; }
 .done span { text-decoration: line-through; color: var(--muted); }
 .err { color: #f85149; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }

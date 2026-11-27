@@ -93,7 +93,7 @@ const loaders = {
 
 // ---------- rendering ----------
 const dot = (c) => h("span", { className: `dot ${c}` });
-const link = (textContent, href) => h("a", { textContent, href });
+const link = (textContent, href) => h("a", { textContent, href, target: "_blank", rel: "noopener noreferrer" });
 const row = (...kids) => h("li", {}, ...kids);
 const small = (textContent) => h("small", { textContent });
 const name = (repo) => repo.split("/")[1];
@@ -176,17 +176,30 @@ $("save").onclick = async () => {
 
 // ---------- todos + notes ----------
 let todos = [];
+let todoSaveQueue = Promise.resolve();
+$("todo-input").disabled = true;
+
 function renderTodos() {
   $("todos").replaceChildren(...todos.map((t, i) => {
     const span = h("span", { textContent: t.text, style: "cursor:pointer", onclick: () => { t.done = !t.done; saveTodos(); } });
-    const del = h("button", { textContent: "×", onclick: () => { todos.splice(i, 1); saveTodos(); } });
+    const del = h("button", { textContent: "×", title: "Remove todo", "aria-label": `Remove ${t.text}`, onclick: () => { todos.splice(i, 1); saveTodos(); } });
     return h("li", { className: t.done ? "done" : "" }, span, del);
   }));
 }
-function saveTodos() { chrome.storage.local.set({ todos }); renderTodos(); }
+function saveTodos() {
+  const snapshot = todos.map(({ text, done }) => ({ text, done }));
+  todoSaveQueue = todoSaveQueue
+    .then(() => chrome.storage.local.set({ todos: snapshot }))
+    .then(
+      () => { $("todo-status").textContent = ""; },
+      (error) => { $("todo-status").textContent = `Unable to save ToDos: ${error.message}`; }
+    );
+  renderTodos();
+}
 
 $("todo-form").onsubmit = (e) => {
   e.preventDefault();
+  if ($("todo-input").disabled) return;
   const text = $("todo-input").value.trim();
   if (!text) return;
   todos.push({ text, done: false });
@@ -200,10 +213,11 @@ $("notes").oninput = (e) => chrome.storage.local.set({ notes: e.target.value });
   const d = await chrome.storage.local.get({ settings: {}, cache: {}, todos: [], notes: "" });
   s = { ...DEFAULTS, ...d.settings };
   cache = d.cache;
-  todos = d.todos;
+  todos = Array.isArray(d.todos) ? d.todos : [];
   for (const [k, id] of Object.entries(fields)) $(id).value = s[k];
   $("notes").value = d.notes;
   $("links").replaceChildren(...pairs(s.links).map((p) => row(link(p.name, p.url))));
   renderTodos();
+  $("todo-input").disabled = false;
   refresh(false);
 })();

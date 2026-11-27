@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AStarDev Dashboard</title>
+  <title>AStar Dev Dashboard</title>
+  <link rel="icon" href="astar-logo.ico" type="image/x-icon">
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
   <header>
-    <h1>AStarDev</h1>
+    <h1><img class="logo" src="astar-logo.ico" alt="">AStar Dev Dashboard</h1>
     <form id="search-form"><input id="search" placeholder="Search Brave…" autocomplete="off"></form>
     <div class="right">
       <div id="clock"></div>
@@ -49,6 +50,7 @@
       <h2>Todo</h2>
       <form id="todo-form"><input id="todo-input" placeholder="Add a task" autocomplete="off"></form>
       <ul id="todos"></ul>
+      <small id="todo-status" role="status" aria-live="polite"></small>
     </section>
     <section class="card">
       <h2>Notes</h2>
