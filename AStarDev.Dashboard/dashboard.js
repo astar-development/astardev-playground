@@ -38,7 +38,10 @@ async function gh(path) {
       "X-GitHub-Api-Version": "2022-11-28",
     },
   });
-  if (!r.ok) throw new Error(`${r.status} ${path.split("?")[0]}`);
+  if (!r.ok) {
+    const { message = "" } = await r.json().catch(() => ({}));
+    throw new Error(`${r.status} ${path.split("?")[0]}: ${message}`);
+  }
   return r.json();
 }
 const repos = () => lines(s.repos);
