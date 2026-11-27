@@ -1,0 +1,35 @@
+:root { --bg: #14161c; --card: #1f232d; --fg: #e6e8ee; --muted: #8b92a5; --accent: #fb542b; }
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f3f4f7; --card: #fff; --fg: #1b1e27; --muted: #667; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 24px; background: var(--bg); color: var(--fg); font: 15px system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+h1 { margin: 0; color: var(--accent); }
+#search-form { flex: 1; max-width: 480px; }
+.right { text-align: right; }
+#clock { font-size: 2rem; }
+#date, small { color: var(--muted); }
+.controls { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 4px; }
+button { background: var(--card); color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--card); border-radius: 10px; padding: 16px; }
+#settings { margin-bottom: 16px; }
+#settings label { display: block; margin-bottom: 10px; color: var(--muted); }
+.card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li small { flex-shrink: 0; }
+a { color: var(--fg); text-decoration: none; }
+a:hover { color: var(--accent); }
+input, textarea { width: 100%; background: transparent; color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 8px; font: inherit; }
+textarea { min-height: 140px; resize: vertical; }
+#set-repos, #set-health, #set-links { min-height: 80px; }
+#todo-form { margin-bottom: 8px; }
+.done span { text-decoration: line-through; color: var(--muted); }
+.err { color: #f85149; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.pass { background: #3fb950; } .fail { background: #f85149; } .run { background: #d29922; } .none { background: var(--muted); }

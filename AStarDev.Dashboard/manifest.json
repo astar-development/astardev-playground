@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "AStarDev.Dashboard",
+  "version": "0.2.0",
+  "description": "Personal dashboard shown on the new tab page.",
+  "chrome_url_overrides": { "newtab": "dashboard.html" },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ]
+}

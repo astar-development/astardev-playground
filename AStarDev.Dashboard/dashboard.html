@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AStarDev Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header>
+    <h1>AStarDev</h1>
+    <form id="search-form"><input id="search" placeholder="Search Brave…" autocomplete="off"></form>
+    <div class="right">
+      <div id="clock"></div>
+      <div id="date"></div>
+      <div class="controls">
+        <small id="updated"></small>
+        <button id="refresh" title="Refresh now">⟳</button>
+        <button id="gear" title="Settings">⚙</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="settings" class="card" hidden>
+    <h2>Settings</h2>
+    <label>GitHub token (fine-grained, read-only; classic needed for notifications)
+      <input id="set-token" type="password" autocomplete="off"></label>
+    <label>Repos (owner/name, one per line)
+      <textarea id="set-repos"></textarea></label>
+    <label>Issue label filter (optional)
+      <input id="set-label"></label>
+    <label>Local health checks (name|url, one per line)
+      <textarea id="set-health" placeholder="Api|http://localhost:5000/health"></textarea></label>
+    <label>Quick links (name|https-url, one per line)
+      <textarea id="set-links"></textarea></label>
+    <button id="save">Save</button>
+  </section>
+
+  <main>
+    <section class="card"><h2>Review requested</h2><ul id="review"></ul></section>
+    <section class="card"><h2>My open PRs</h2><ul id="mine"></ul></section>
+    <section class="card"><h2>Open issues</h2><ul id="issues"></ul></section>
+    <section class="card"><h2>Latest Actions run</h2><ul id="actions"></ul></section>
+    <section class="card"><h2>Notifications</h2><ul id="notifs"></ul></section>
+    <section class="card"><h2>Repo health</h2><ul id="health"></ul></section>
+    <section class="card"><h2>Local services</h2><ul id="local"></ul></section>
+    <section class="card"><h2>Quick links</h2><ul id="links"></ul></section>
+    <section class="card">
+      <h2>Todo</h2>
+      <form id="todo-form"><input id="todo-input" placeholder="Add a task" autocomplete="off"></form>
+      <ul id="todos"></ul>
+    </section>
+    <section class="card">
+      <h2>Notes</h2>
+      <textarea id="notes" placeholder="Scratch notes (saved automatically)"></textarea>
+    </section>
+  </main>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
