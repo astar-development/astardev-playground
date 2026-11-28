@@ -30,8 +30,9 @@ let s = DEFAULTS;
 let cache = {};
 
 // ---------- GitHub ----------
-async function gh(path) {
+async function gh(path, opts = {}) {
   const r = await fetch("https://api.github.com" + path, {
+    ...opts,
     headers: {
       Authorization: `Bearer ${s.token}`,
       Accept: "application/vnd.github+json",
@@ -46,8 +47,8 @@ async function gh(path) {
 }
 const repos = () => lines(s.repos);
 const repoQ = () => repos().map((r) => `repo:${r}`).join(" ");
-const search = async (q) =>
-  (await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=10`)).items.map((i) => ({
+const search = async (q, n = 10) =>
+  (await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=${n}`)).items.map((i) => ({
     title: i.title,
     url: i.html_url,
     n: i.number,
@@ -64,9 +65,8 @@ async function ci(repo, n) {
 }
 
 const loaders = {
-  review: () => search(`is:pr is:open review-requested:@me ${repoQ()}`),
-  mine: async () => {
-    const prs = await search(`is:pr is:open author:@me ${repoQ()}`);
+  pending: async () => {
+    const prs = await search(`is:pr is:open ${repoQ()}`, 50);
     return Promise.all(prs.map(async (p) => ({ ...p, ci: await ci(p.repo, p.n).catch(() => "none") })));
   },
   issues: () => search(`is:issue is:open ${s.label ? `label:"${s.label}" ` : ""}${repoQ()}`),
@@ -104,9 +104,8 @@ function ago(iso) {
 
 const issueRow = (i) => row(h("span", {}, link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`));
 const render = {
-  review: (d) => d.map(issueRow),
   issues: (d) => d.map(issueRow),
-  mine: (d) => d.map((i) => row(h("span", {}, dot(i.ci), " ", link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`))),
+  pending: (d) => d.map((i) => row(h("span", {}, dot(i.ci), " ", link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`))),
   actions: (d) => d.map((r) => row(h("span", {}, dot(r.state), " ", link(name(r.repo), r.url)), small(r.branch))),
   notifs: (d) => [row("Unread", small(d.count >= 50 ? "50+" : String(d.count)))],
   health: (d) =>
@@ -119,7 +118,7 @@ function paint(key) {
 }
 
 async function refresh(force) {
-  if (!s.token) $("review").replaceChildren(row("Set a GitHub token in ⚙ settings"));
+  if (!s.token) $("pending").replaceChildren(row("Set a GitHub token in ⚙ settings"));
   await Promise.all([
     checkLocal(),
     ...Object.keys(loaders).map(async (key) => {
@@ -174,20 +173,64 @@ $("save").onclick = async () => {
   location.reload();
 };
 
+// ---------- new issue ----------
+$("issue-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const title = $("issue-title").value.trim();
+  if (!s.token) return void ($("issue-status").textContent = "Set a GitHub token in ⚙ settings");
+  if (!title) return;
+  const btn = $("issue-submit");
+  btn.disabled = true;
+  $("issue-status").textContent = "Creating…";
+  try {
+    const i = await gh(`/repos/${$("issue-repo").value}/issues`, {
+      method: "POST",
+      body: JSON.stringify({ title, body: $("issue-body").value.trim() }),
+    });
+    $("issue-status").replaceChildren("Created ", link(`#${i.number}`, i.html_url));
+    $("issue-title").value = $("issue-body").value = "";
+    delete cache.issues;
+    refresh(false);
+  } catch (err) {
+    $("issue-status").textContent = `Unable to create issue: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 // ---------- todos + notes ----------
 let todos = [];
 let todoSaveQueue = Promise.resolve();
 $("todo-input").disabled = true;
 
+function todoRow(t, i) {
+  const toggle = h("input", {
+    className: "todo-toggle",
+    type: "checkbox",
+    checked: t.done,
+    onchange: (e) => {
+      t.done = e.target.checked;
+      t.completedAt = t.done ? Math.max(Date.now(), ...todos.map((item) => (item.completedAt || 0) + 1)) : null;
+      saveTodos();
+    },
+  });
+  const label = h("label", { className: "todo-item" }, toggle, h("span", { className: "todo-text", textContent: t.text }));
+  const del = h("button", { type: "button", textContent: "×", title: "Remove todo", "aria-label": `Remove ${t.text}`, onclick: () => { todos.splice(i, 1); saveTodos(); } });
+  return h("li", { className: t.done ? "done" : "" }, label, del);
+}
+
 function renderTodos() {
-  $("todos").replaceChildren(...todos.map((t, i) => {
-    const span = h("span", { textContent: t.text, style: "cursor:pointer", onclick: () => { t.done = !t.done; saveTodos(); } });
-    const del = h("button", { textContent: "×", title: "Remove todo", "aria-label": `Remove ${t.text}`, onclick: () => { todos.splice(i, 1); saveTodos(); } });
-    return h("li", { className: t.done ? "done" : "" }, span, del);
-  }));
+  const items = todos.map((todo, index) => ({ todo, index }));
+  $("todos").replaceChildren(...items.filter(({ todo }) => !todo.done).map(({ todo, index }) => todoRow(todo, index)));
+  const recent = items
+    .filter(({ todo }) => todo.done)
+    .sort((a, b) => (b.todo.completedAt || 0) - (a.todo.completedAt || 0))
+    .slice(0, 5)
+    .map(({ todo, index }) => todoRow(todo, index));
+  $("completed-todos").replaceChildren(...(recent.length ? recent : [row("No completed tasks")]));
 }
 function saveTodos() {
-  const snapshot = todos.map(({ text, done }) => ({ text, done }));
+  const snapshot = todos.map(({ text, done, completedAt }) => ({ text, done, completedAt }));
   todoSaveQueue = todoSaveQueue
     .then(() => chrome.storage.local.set({ todos: snapshot }))
     .then(
@@ -202,7 +245,7 @@ $("todo-form").onsubmit = (e) => {
   if ($("todo-input").disabled) return;
   const text = $("todo-input").value.trim();
   if (!text) return;
-  todos.push({ text, done: false });
+  todos.push({ text, done: false, completedAt: null });
   $("todo-input").value = "";
   saveTodos();
 };
@@ -212,10 +255,12 @@ $("notes").oninput = (e) => chrome.storage.local.set({ notes: e.target.value });
 (async () => {
   const d = await chrome.storage.local.get({ settings: {}, cache: {}, todos: [], notes: "" });
   s = { ...DEFAULTS, ...d.settings };
-  cache = d.cache;
+  // Drop cache entries for removed cards (e.g. old review/mine) so they don't skew "Updated".
+  cache = Object.fromEntries(Object.entries(d.cache).filter(([k]) => k in loaders));
   todos = Array.isArray(d.todos) ? d.todos : [];
   for (const [k, id] of Object.entries(fields)) $(id).value = s[k];
   $("notes").value = d.notes;
+  $("issue-repo").replaceChildren(...repos().map((r) => h("option", { value: r, textContent: r })));
   $("links").replaceChildren(...pairs(s.links).map((p) => row(link(p.name, p.url))));
   renderTodos();
   $("todo-input").disabled = false;

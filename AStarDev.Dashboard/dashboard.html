@@ -38,9 +38,18 @@
   </section>
 
   <main>
-    <section class="card"><h2>Review requested</h2><ul id="review"></ul></section>
-    <section class="card"><h2>My open PRs</h2><ul id="mine"></ul></section>
+    <section class="card"><h2>Pending</h2><ul id="pending"></ul></section>
     <section class="card"><h2>Open issues</h2><ul id="issues"></ul></section>
+    <section class="card">
+      <h2>New issue</h2>
+      <form id="issue-form">
+        <select id="issue-repo" aria-label="Repository"></select>
+        <input id="issue-title" placeholder="Title" aria-label="Issue title" required autocomplete="off">
+        <textarea id="issue-body" placeholder="Description (optional)" aria-label="Issue description"></textarea>
+        <button id="issue-submit">Create issue</button>
+      </form>
+      <small id="issue-status" role="status" aria-live="polite"></small>
+    </section>
     <section class="card"><h2>Latest Actions run</h2><ul id="actions"></ul></section>
     <section class="card"><h2>Notifications</h2><ul id="notifs"></ul></section>
     <section class="card"><h2>Repo health</h2><ul id="health"></ul></section>
@@ -50,6 +59,8 @@
       <h2>Todo</h2>
       <form id="todo-form"><input id="todo-input" placeholder="Add a task" autocomplete="off"></form>
       <ul id="todos"></ul>
+      <h3 class="todo-history-title">Recently completed</h3>
+      <ul id="completed-todos"></ul>
       <small id="todo-status" role="status" aria-live="polite"></small>
     </section>
     <section class="card">

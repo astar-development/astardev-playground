@@ -26,12 +26,20 @@ li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space
 li small { flex-shrink: 0; }
 a { color: var(--fg); text-decoration: none; }
 a:hover { color: var(--accent); }
-input, textarea { width: 100%; background: transparent; color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 8px; font: inherit; }
+input, textarea, select { width: 100%; background: transparent; color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 8px; font: inherit; }
 textarea { min-height: 140px; resize: vertical; }
 #set-repos, #set-health, #set-links { min-height: 80px; }
 #todo-form { margin-bottom: 8px; }
 #todo-status { display: block; margin-top: 6px; }
-.done span { text-decoration: line-through; color: var(--muted); }
+.todo-history-title { margin: 12px 0 4px; font-size: .85rem; color: var(--muted); }
+.todo-item { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.todo-toggle { flex: 0 0 auto; width: auto; margin: 0; accent-color: var(--accent); }
+.todo-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.done .todo-text { text-decoration: line-through; color: var(--muted); }
 .err { color: #f85149; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .pass { background: #3fb950; } .fail { background: #f85149; } .run { background: #d29922; } .none { background: var(--muted); }
+#issue-form { display: grid; gap: 8px; }
+#issue-form textarea { min-height: 80px; }
+#issue-status { display: block; margin-top: 6px; }
+select option { background: var(--card); color: var(--fg); }
