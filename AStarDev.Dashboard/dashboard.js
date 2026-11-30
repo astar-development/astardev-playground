@@ -16,7 +16,7 @@ const DEFAULTS = {
   ].join("\n"),
   label: "",
   health: "",
-  links: "GitHub|https://github.com/astar-development\nMDN|https://developer.mozilla.org\nStack Overflow|https://stackoverflow.com",
+  links: "GitHub|https://github.com/astar-development\nAStarDev|https://astar-development.co.uk\nFab-4-kids|https://fab-4-kids.co.uk",
 };
 
 const lines = (t) => t.split("\n").map((x) => x.trim()).filter(Boolean);
