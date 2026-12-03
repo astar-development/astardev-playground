@@ -63,6 +63,16 @@ async function ci(repo, n) {
   return runs.length ? "pass" : "none";
 }
 
+const KB_REPO = "astar-development/astardev-kb";
+// Most recent Friday 20:00 (kb-sync-sessions.timer) at or before now.
+function lastSyncDue(now = new Date()) {
+  const d = new Date(now);
+  d.setHours(20, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 2) % 7));
+  if (d > now) d.setDate(d.getDate() - 7);
+  return d;
+}
+
 const loaders = {
   review: () => search(`is:pr is:open review-requested:@me ${repoQ()}`),
   mine: async () => {
@@ -79,6 +89,14 @@ const loaders = {
         return { repo, state, branch: run.head_branch, url: run.html_url };
       })
     ),
+  kb: async () => {
+    // shortcut: a run that finds no new sessions makes no commit and shows red; add a heartbeat file if that bites.
+    const commits = await gh(`/repos/${KB_REPO}/commits?per_page=100`);
+    const c = commits.find((x) => x.commit.message.startsWith("docs(kb): sync sessions"));
+    if (!c) return { state: "none", url: `https://github.com/${KB_REPO}/commits` };
+    const at = c.commit.committer.date;
+    return { state: new Date(at) >= lastSyncDue() ? "pass" : "fail", at, url: c.html_url };
+  },
   notifs: async () => ({ count: (await gh("/notifications?per_page=50")).length }),
   health: () =>
     Promise.all(
@@ -108,6 +126,7 @@ const render = {
   issues: (d) => d.map(issueRow),
   mine: (d) => d.map((i) => row(h("span", {}, dot(i.ci), " ", link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`))),
   actions: (d) => d.map((r) => row(h("span", {}, dot(r.state), " ", link(name(r.repo), r.url)), small(r.branch))),
+  kb: (d) => [row(h("span", {}, dot(d.state), " ", link("Last session sync", d.url)), small(d.at ? ago(d.at) : "none found"))],
   notifs: (d) => [row("Unread", small(d.count >= 50 ? "50+" : String(d.count)))],
   health: (d) =>
     d.map((r) => row(h("span", {}, link(name(r.repo), r.url)), small(`pushed ${ago(r.pushed)} · ${r.issues} open · alerts ${r.alerts ?? "?"}`))),
