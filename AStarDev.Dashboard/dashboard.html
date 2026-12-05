@@ -24,7 +24,7 @@
 
   <section id="settings" class="card" hidden>
     <h2>Settings</h2>
-    <label>GitHub token (fine-grained, read-only; classic needed for notifications)
+    <label>GitHub token (fine-grained; read-only plus Issues write to create issues; classic needed for notifications)
       <input id="set-token" type="password" autocomplete="off"></label>
     <label>Repos (owner/name, one per line)
       <textarea id="set-repos"></textarea></label>
@@ -38,12 +38,20 @@
   </section>
 
   <main>
-    <section class="card"><h2>Review requested</h2><ul id="review"></ul></section>
-    <section class="card"><h2>My open PRs</h2><ul id="mine"></ul></section>
+    <section class="card"><h2>Open PRs</h2><ul id="prs"></ul></section>
     <section class="card"><h2>Open issues</h2><ul id="issues"></ul></section>
+    <section class="card">
+      <h2>New issue</h2>
+      <form id="issue-form">
+        <select id="issue-repo" aria-label="Repository"></select>
+        <input id="issue-title" placeholder="Title" aria-label="Issue title" required autocomplete="off">
+        <textarea id="issue-body" placeholder="Description (optional)" aria-label="Issue description"></textarea>
+        <button id="issue-submit">Create issue</button>
+      </form>
+      <small id="issue-status" role="status" aria-live="polite"></small>
+    </section>
     <section class="card"><h2>Latest Actions run</h2><ul id="actions"></ul></section>
-    <section class="card"><h2>KB sync</h2><ul id="kb"></ul></section>
-    <section class="card"><h2>Notifications</h2><ul id="notifs"></ul></section>
+    <section class="card"><h2>AI Knowledgebase</h2><ul id="kb"></ul></section>
     <section class="card"><h2>Repo health</h2><ul id="health"></ul></section>
     <section class="card"><h2>Local services</h2><ul id="local"></ul></section>
     <section class="card"><h2>Quick links</h2><ul id="links"></ul></section>

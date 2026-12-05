@@ -30,8 +30,9 @@ let s = DEFAULTS;
 let cache = {};
 
 // ---------- GitHub ----------
-async function gh(path) {
+async function gh(path, opts = {}) {
   const r = await fetch("https://api.github.com" + path, {
+    ...opts,
     headers: {
       Authorization: `Bearer ${s.token}`,
       Accept: "application/vnd.github+json",
@@ -46,8 +47,8 @@ async function gh(path) {
 }
 const repos = () => lines(s.repos);
 const repoQ = () => repos().map((r) => `repo:${r}`).join(" ");
-const search = async (q) =>
-  (await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=10`)).items.map((i) => ({
+const search = async (q, n = 10) =>
+  (await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=${n}`)).items.map((i) => ({
     title: i.title,
     url: i.html_url,
     n: i.number,
@@ -74,9 +75,9 @@ function lastSyncDue(now = new Date()) {
 }
 
 const loaders = {
-  review: () => search(`is:pr is:open review-requested:@me ${repoQ()}`),
-  mine: async () => {
-    const prs = await search(`is:pr is:open author:@me ${repoQ()}`);
+  prs: async () => {
+    // shortcut: shows at most 50 PRs; paginate if the repos ever exceed that.
+    const prs = await search(`is:pr is:open ${repoQ()}`, 50);
     return Promise.all(prs.map(async (p) => ({ ...p, ci: await ci(p.repo, p.n).catch(() => "none") })));
   },
   issues: () => search(`is:issue is:open ${s.label ? `label:"${s.label}" ` : ""}${repoQ()}`),
@@ -97,7 +98,6 @@ const loaders = {
     const at = c.commit.committer.date;
     return { state: new Date(at) >= lastSyncDue() ? "pass" : "fail", at, url: c.html_url };
   },
-  notifs: async () => ({ count: (await gh("/notifications?per_page=50")).length }),
   health: () =>
     Promise.all(
       repos().map(async (repo) => {
@@ -122,12 +122,10 @@ function ago(iso) {
 
 const issueRow = (i) => row(h("span", {}, link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`));
 const render = {
-  review: (d) => d.map(issueRow),
   issues: (d) => d.map(issueRow),
-  mine: (d) => d.map((i) => row(h("span", {}, dot(i.ci), " ", link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`))),
+  prs: (d) => d.map((i) => row(h("span", {}, dot(i.ci), " ", link(i.title, i.url)), small(`${name(i.repo)}#${i.n}`))),
   actions: (d) => d.map((r) => row(h("span", {}, dot(r.state), " ", link(name(r.repo), r.url)), small(r.branch))),
   kb: (d) => [row(h("span", {}, dot(d.state), " ", link("Last session sync", d.url)), small(d.at ? ago(d.at) : "none found"))],
-  notifs: (d) => [row("Unread", small(d.count >= 50 ? "50+" : String(d.count)))],
   health: (d) =>
     d.map((r) => row(h("span", {}, link(name(r.repo), r.url)), small(`pushed ${ago(r.pushed)} · ${r.issues} open · alerts ${r.alerts ?? "?"}`))),
 };
@@ -138,7 +136,7 @@ function paint(key) {
 }
 
 async function refresh(force) {
-  if (!s.token) $("review").replaceChildren(row("Set a GitHub token in ⚙ settings"));
+  if (!s.token) $("prs").replaceChildren(row("Set a GitHub token in ⚙ settings"));
   await Promise.all([
     checkLocal(),
     ...Object.keys(loaders).map(async (key) => {
@@ -193,6 +191,31 @@ $("save").onclick = async () => {
   location.reload();
 };
 
+// ---------- new issue ----------
+$("issue-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const title = $("issue-title").value.trim();
+  if (!s.token) return void ($("issue-status").textContent = "Set a GitHub token in ⚙ settings");
+  if (!title) return;
+  const btn = $("issue-submit");
+  btn.disabled = true;
+  $("issue-status").textContent = "Creating…";
+  try {
+    const i = await gh(`/repos/${$("issue-repo").value}/issues`, {
+      method: "POST",
+      body: JSON.stringify({ title, body: $("issue-body").value.trim(), labels: ["Review Required"] }),
+    });
+    $("issue-status").replaceChildren("Created ", link(`#${i.number}`, i.html_url));
+    $("issue-title").value = $("issue-body").value = "";
+    delete cache.issues;
+    refresh(false);
+  } catch (err) {
+    $("issue-status").textContent = `Unable to create issue: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 // ---------- todos + notes ----------
 let todos = [];
 let todoSaveQueue = Promise.resolve();
@@ -231,10 +254,12 @@ $("notes").oninput = (e) => chrome.storage.local.set({ notes: e.target.value });
 (async () => {
   const d = await chrome.storage.local.get({ settings: {}, cache: {}, todos: [], notes: "" });
   s = { ...DEFAULTS, ...d.settings };
-  cache = d.cache;
+  // Drop cache entries for removed cards so they don't skew "Updated".
+  cache = Object.fromEntries(Object.entries(d.cache).filter(([k]) => k in loaders));
   todos = Array.isArray(d.todos) ? d.todos : [];
   for (const [k, id] of Object.entries(fields)) $(id).value = s[k];
   $("notes").value = d.notes;
+  $("issue-repo").replaceChildren(...repos().map((r) => h("option", { value: r, textContent: r })));
   $("links").replaceChildren(...pairs(s.links).map((p) => row(link(p.name, p.url))));
   renderTodos();
   $("todo-input").disabled = false;
