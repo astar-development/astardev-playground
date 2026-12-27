@@ -20,7 +20,7 @@
              HorizontalAlignment="Center"
              VerticalAlignment="Center" />
 
-<Grid ColumnDefinitions="*,*,Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"ColumnSpacing="8" RowSpacing="8">
+<Grid ColumnDefinitions="*,*,Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
 
     <TextBlock Grid.Row="0" Grid.Column="1" Text="Some text" VerticalAlignment="Center" />
     <Button   Grid.Row="0" Grid.Column="2" Content="Click" Padding="12,4" />
