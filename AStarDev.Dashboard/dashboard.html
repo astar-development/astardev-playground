@@ -1,72 +1,57 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-GB">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AStar Dev Dashboard</title>
-  <link rel="icon" href="astar-logo.ico" type="image/x-icon">
-  <link rel="stylesheet" href="dashboard.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AStar Dev Dashboard</title>
+<link rel="icon" href="astar-logo.ico" type="image/x-icon">
+<link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-  <header>
-    <h1><img class="logo" src="astar-logo.ico" alt="">AStar Dev Dashboard</h1>
-    <form id="search-form"><input id="search" placeholder="Search Brave…" autocomplete="off"></form>
-    <div class="right">
-      <div id="clock"></div>
-      <div id="date"></div>
-      <div class="controls">
-        <small id="updated"></small>
-        <button id="refresh" title="Refresh now">⟳</button>
-        <button id="gear" title="Settings">⚙</button>
-      </div>
-    </div>
-  </header>
-
-  <section id="settings" class="card" hidden>
-    <h2>Settings</h2>
-    <label>GitHub token (fine-grained; read-only plus Issues write to create issues; classic needed for notifications)
-      <input id="set-token" type="password" autocomplete="off"></label>
-    <label>Repos (owner/name, one per line)
-      <textarea id="set-repos"></textarea></label>
-    <label>Issue label filter (optional)
-      <input id="set-label"></label>
-    <label>Local health checks (name|url, one per line)
-      <textarea id="set-health" placeholder="Api|http://localhost:5000/health"></textarea></label>
-    <label>Quick links (name|https-url, one per line)
-      <textarea id="set-links"></textarea></label>
-    <button id="save">Save</button>
-  </section>
-
-  <main>
-    <section class="card"><h2>Open PRs</h2><ul id="prs"></ul></section>
-    <section class="card"><h2>Open issues</h2><ul id="issues"></ul></section>
-    <section class="card">
-      <h2>New issue</h2>
-      <form id="issue-form">
-        <select id="issue-repo" aria-label="Repository"></select>
-        <input id="issue-title" placeholder="Title" aria-label="Issue title" required autocomplete="off">
-        <textarea id="issue-body" placeholder="Description (optional)" aria-label="Issue description"></textarea>
-        <button id="issue-submit">Create issue</button>
-      </form>
-      <small id="issue-status" role="status" aria-live="polite"></small>
-    </section>
-    <section class="card"><h2>Latest Actions run</h2><ul id="actions"></ul></section>
-    <section class="card"><h2>AI Knowledgebase</h2><ul id="kb"></ul></section>
-    <section class="card"><h2>Repo health</h2><ul id="health"></ul></section>
-    <section class="card"><h2>Local services</h2><ul id="local"></ul></section>
-    <section class="card"><h2>Quick links</h2><ul id="links"></ul></section>
-    <section class="card">
-      <h2>Todo</h2>
-      <form id="todo-form"><input id="todo-input" placeholder="Add a task" autocomplete="off"></form>
-      <ul id="todos"></ul>
-      <small id="todo-status" role="status" aria-live="polite"></small>
-    </section>
-    <section class="card">
-      <h2>Notes</h2>
-      <textarea id="notes" placeholder="Scratch notes (saved automatically)"></textarea>
-    </section>
-  </main>
-
-  <script src="dashboard.js"></script>
+<header>
+  <h1><img src="astar-logo.ico" alt="">AStar Dev Dashboard</h1>
+  <nav id="links" aria-label="Quick links"></nav>
+  <button id="jobs">Jobs</button>
+  <button id="newissue">New issue</button>
+  <button id="gear">Settings</button>
+  <span class="brk"></span>
+  <input type="search" id="find" placeholder="Search pages" aria-label="Search pages">
+  <span id="fams" style="display:contents"></span>
+  <button class="toggle" id="onlynew" aria-pressed="false">New this week</button>
+  <button class="toggle" id="onlygap" aria-pressed="false">Open questions</button>
+  <button class="toggle" id="astable" aria-pressed="false">Table</button>
+  <button id="fit">Reset view</button>
+</header>
+<div id="map"><svg role="img" aria-label="Map of wiki pages and their links; the Table button lists the same pages"><g id="world"><g id="edges"></g><g id="pages"></g><g id="labels"></g></g></svg><div id="tip"></div><div id="table"></div></div>
+<aside id="side" aria-live="polite"></aside>
+<footer>
+  <button id="play">Play growth</button><input type="range" id="time" min="0" aria-label="Date"><span id="when"></span>
+  <span class="key"><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg>changed in 7 days</span>
+  <span class="key"><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--warn)" stroke-width="2.5" stroke-dasharray="4 3"/></svg>open question</span>
+  <span class="key">bigger = more pages link to it</span>
+</footer>
+<dialog id="issue-dialog" aria-labelledby="issue-heading">
+  <form id="issue-form">
+    <h2 id="issue-heading">New issue</h2>
+    <label>Repository <select id="issue-repo"></select></label>
+    <label>Title <input id="issue-title" required autocomplete="off"></label>
+    <label>Description (optional) <textarea id="issue-body"></textarea></label>
+    <div class="row"><button id="issue-submit">Create issue</button><button type="button" class="close">Close</button></div>
+    <p id="issue-status" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-heading">
+  <form id="settings-form">
+    <h2 id="settings-heading">Settings</h2>
+    <label>GitHub token (fine-grained, with Issues write) <input id="set-token" type="password" autocomplete="off"></label>
+    <label>Repos (owner/name, one per line) <textarea id="set-repos"></textarea></label>
+    <label>Quick links (name|url, one per line) <textarea id="set-links"></textarea></label>
+    <div class="row"><button>Save</button><button type="button" class="close">Close</button></div>
+  </form>
+</dialog>
+<script src="data/map.js"></script>
+<script src="data/status.js"></script>
+<script src="dashboard.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
